@@ -1,0 +1,289 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local camera = workspace.CurrentCamera
+
+
+-- CONFIGURACIÓN
+
+local IMAGE_ID = "rbxassetid://13932329484"
+
+local SOUND_IDS = {
+	"rbxassetid://9069609200",
+	"rbxassetid://1847661821"
+}
+
+local REPETITIONS = 100
+local IMAGE_AMOUNT = 120
+
+
+
+-- GUI
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "UltimateGlitch"
+screenGui.IgnoreGuiInset = true
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+
+
+-- FLASH (ABAJO)
+
+local flash = Instance.new("Frame")
+flash.Size = UDim2.new(1,0,1,0)
+flash.BackgroundColor3 = Color3.fromRGB(255,255,255)
+flash.BackgroundTransparency = 1
+flash.ZIndex = 1
+flash.Parent = screenGui
+
+
+
+-- SHAKE
+
+local shaking = false
+
+
+local function startShake()
+
+	if shaking then return end
+
+	shaking = true
+
+	task.spawn(function()
+
+		while shaking do
+
+			RunService.RenderStepped:Wait()
+
+			camera.CFrame =
+				camera.CFrame *
+				CFrame.Angles(
+					math.rad(math.random(-5,5)),
+					math.rad(math.random(-5,5)),
+					math.rad(math.random(-5,5))
+				)
+
+		end
+
+	end)
+end
+
+
+
+local function stopShake()
+	shaking = false
+end
+
+
+
+
+-- CREAR MUCHAS IMÁGENES
+
+local function createImages()
+
+	local images = {}
+
+	for i = 1, IMAGE_AMOUNT do
+
+		local img = Instance.new("ImageLabel")
+
+		img.Image = IMAGE_ID
+		img.BackgroundTransparency = 1
+
+
+		img.Size = UDim2.new(
+			math.random(20,45)/100,
+			0,
+			math.random(20,45)/100,
+			0
+		)
+
+
+		img.Position = UDim2.new(
+			math.random(-20,120)/100,
+			0,
+			math.random(-20,120)/100,
+			0
+		)
+
+
+		img.Rotation = math.random(-360,360)
+
+		img.ImageTransparency = 0
+
+		-- ENCIMA DEL FLASH
+		img.ZIndex = 100
+
+		img.Parent = screenGui
+
+
+		table.insert(images,img)
+
+	end
+
+
+	return images
+
+end
+
+
+
+
+
+-- SONIDO
+
+local function playSound()
+
+	for _,id in ipairs(SOUND_IDS) do
+
+		local sound = Instance.new("Sound")
+
+		sound.SoundId = id
+		sound.Volume = 1
+		sound.PlaybackSpeed = 1
+
+		sound.Parent = SoundService
+
+
+		local distortion = Instance.new("DistortionSoundEffect")
+		distortion.Level = 0.35
+		distortion.Parent = sound
+
+
+		sound:Play()
+
+		sound.Ended:Wait()
+
+		sound:Destroy()
+
+	end
+
+end
+
+
+
+
+
+-- EFECTO PRINCIPAL
+
+local function jumpscare()
+
+
+	local images = createImages()
+
+
+	startShake()
+
+
+
+	for i = 1,80 do
+
+
+		-- FLASH DE FONDO
+
+		flash.BackgroundTransparency = 0
+
+		task.wait(0.02)
+
+		flash.BackgroundTransparency = 1
+
+
+
+		-- PARPADEO DE IMÁGENES
+
+		for _,img in pairs(images) do
+
+
+			img.ImageTransparency =
+				math.random(0,7)/10
+
+
+
+			img.Position = UDim2.new(
+				math.random(-20,120)/100,
+				0,
+				math.random(-20,120)/100,
+				0
+			)
+
+
+
+			img.Rotation =
+				math.random(-360,360)
+
+
+		end
+
+
+
+		task.wait(0.02)
+
+	end
+
+
+
+
+	-- DESAPARECER
+
+	for _,img in pairs(images) do
+
+		local fade = TweenService:Create(
+			img,
+			TweenInfo.new(0.2),
+			{
+				ImageTransparency = 1
+			}
+		)
+
+		fade:Play()
+
+	end
+
+
+	task.wait(0.01)
+
+
+
+	for _,img in pairs(images) do
+		img:Destroy()
+	end
+
+
+	stopShake()
+
+end
+
+
+
+
+
+-- LOOP 100 VECES
+
+
+task.wait(0.01)
+
+
+for i = 1, REPETITIONS do
+
+	print("Jumpscare "..i.."/"..REPETITIONS)
+
+
+	task.spawn(function()
+		playSound()
+	end)
+
+
+	jumpscare()
+
+
+	task.wait(0.0001)
+
+end
+
+
+print("FINALIZADO")
